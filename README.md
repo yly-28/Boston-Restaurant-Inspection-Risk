@@ -33,39 +33,27 @@ Team project for *BA882 Deploying Analytics Pipelines* (Boston University, Fall 
 ## Architecture
 
 ```mermaid
-flowchart LR
-    subgraph SRC["data.boston.gov (CKAN API)"]
-        S1[Food inspections]
-        S2["311 requests<br/>(legacy + new system)"]
-        S3[Food licenses]
-    end
-
-    subgraph AF["Airflow on Astronomer"]
-        D1["raw_api_ingest<br/>daily 7:30 ET"]
-        D2["genai_weekly_refresh<br/>Mon 9:00 ET"]
-        D3["ml_weekly_scoring<br/>Mon 10:00 ET"]
-    end
-
+flowchart TB
+    SRC["data.boston.gov (CKAN API)<br/>food inspections · 311 requests (legacy + new) · food licenses"]
+    D1["Airflow · raw_api_ingest<br/>daily 7:30 ET"]
     GCS[("GCS landing bucket<br/>raw JSON by load date")]
-
-    subgraph BQ["BigQuery"]
-        RAW[(raw)]
-        STG[(staging)]
-        INT[(intermediate)]
-        MART[("marts<br/>fct_inspections · fct_violations<br/>dim_establishment · dim_neighborhood")]
-        ML[("ml_risk_scores")]
-        GEN[("genai<br/>theme tags · theme features · summaries")]
-    end
-
-    LLM{{Gemini}}
+    RAW[("BigQuery · raw")]
+    DBT["dbt<br/>staging → intermediate → marts"]
+    MART[("BigQuery · marts<br/>fct_inspections · fct_violations<br/>dim_establishment · dim_neighborhood")]
+    D3["Airflow · ml_weekly_scoring<br/>Mon 10:00 ET · XGBoost"]
+    D2["Airflow · genai_weekly_refresh<br/>Mon 9:00 ET · Gemini"]
+    ML[("BigQuery · ml_risk_scores")]
+    GEN[("BigQuery · genai<br/>theme tags · theme features · summaries")]
+    REV{{"Human review<br/>approve / reject each summary"}}
     APP["Streamlit dashboard"]
 
-    S1 & S2 & S3 --> D1 --> GCS --> RAW
-    RAW -- dbt --> STG -- dbt --> INT -- dbt --> MART
+    SRC --> D1 --> GCS --> RAW --> DBT --> MART
     MART --> D3 --> ML
     MART --> D2 --> GEN
-    D2 <-.-> LLM
-    MART & ML & GEN --> APP
+    REV -.-> GEN
+    MART --> APP
+    ML --> APP
+    GEN -- "approved summaries only" --> APP
 ```
 
 | Layer | What happens | Code |
