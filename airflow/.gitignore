@@ -1,0 +1,24 @@
+.git
+.env
+.DS_Store
+airflow_settings.yaml
+__pycache__/
+astro
+.venv
+.astro/standalone/
+.astro/worktrees/
+airflow-webserver.pid
+webserver_config.py
+airflow.cfg
+airflow.db
+.astro/*.local.yml
+.astro/*.local.yaml
+
+**/.astro/dbt_metadata.json
+**/.astro/manifest.slim.json
+
+# Synced copy of the ml package (scripts/sync_ml_to_airflow.sh); built before astro dev start / deploy
+include/ml/
+
+# Synced copy of the genai code (scripts/sync_genai_to_airflow.sh); built before astro dev start / deploy
+include/genai/
